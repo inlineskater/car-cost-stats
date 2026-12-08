@@ -1,0 +1,40 @@
+name: Keep Supabase awake
+
+# Supabase pauses free-tier projects after 7 days without database activity.
+# This job runs a small query against the database twice a week so the
+# project never sits idle long enough to be paused.
+
+on:
+  schedule:
+    # Mondays and Thursdays at 06:17 UTC
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the database
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY secret is missing"
+            exit 1
+          fi
+          # A read through the REST API reaches Postgres, which counts as activity.
+          # Row-level security returns no rows to the anon key; the request is what matters.
+          status=$(curl --silent --show-error --output response.txt --write-out '%{http_code}' \
+            --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/fuel_entries?select=id&limit=1")
+          echo "HTTP $status"
+          if [ "$status" != "200" ]; then
+            cat response.txt
+            echo "::error::Supabase ping failed (HTTP $status). The project may already be paused."
+            exit 1
+          fi
