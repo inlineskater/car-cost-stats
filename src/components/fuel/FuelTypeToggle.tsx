@@ -13,7 +13,7 @@ export default function FuelTypeToggle({ value, onChange }: FuelTypeToggleProps)
         type="button"
         onClick={() => onChange('lpg')}
         className={cn(
-          'flex-1 py-2 rounded-lg text-sm font-semibold transition-colors',
+          'flex-1 py-2 rounded text-sm font-semibold transition-colors',
           value === 'lpg'
             ? 'bg-lpg text-white'
             : 'text-ink-muted hover:text-ink',
@@ -25,9 +25,9 @@ export default function FuelTypeToggle({ value, onChange }: FuelTypeToggleProps)
         type="button"
         onClick={() => onChange('petrol')}
         className={cn(
-          'flex-1 py-2 rounded-lg text-sm font-semibold transition-colors',
+          'flex-1 py-2 rounded text-sm font-semibold transition-colors',
           value === 'petrol'
-            ? 'bg-accent text-white'
+            ? 'bg-petrol text-white'
             : 'text-ink-muted hover:text-ink',
         )}
       >

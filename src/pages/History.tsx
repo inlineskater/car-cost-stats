@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { format, parseISO } from 'date-fns'
-import { Download, Trash2 } from 'lucide-react'
+import { Download, Trash2, Image as ImageIcon } from 'lucide-react'
 import TopBar from '@/components/layout/TopBar'
 import Spinner from '@/components/ui/Spinner'
 import Badge, { categoryVariant } from '@/components/ui/Badge'
 import DateCell from '@/components/ui/DateCell'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
+import PhotoViewer, { type Photo } from '@/components/ui/PhotoViewer'
 import { useFuelEntries, useDeleteFuelEntry, useAllFuelEntries } from '@/hooks/useFuelEntries'
 import { useOtherCosts, useDeleteOtherCost, useAllOtherCosts } from '@/hooks/useOtherCosts'
 import { useAppStore } from '@/stores/appStore'
@@ -31,6 +32,16 @@ function monthOptions(dates: string[]) {
     .map((m) => ({ value: m, label: format(parseISO(`${m}-01`), 'MMM yyyy') }))
 }
 
+function rowPhotos(row: Row): Photo[] {
+  if (row.type === 'cost') {
+    return row.data.attachment_url ? [{ label: 'Attachment', url: row.data.attachment_url }] : []
+  }
+  const photos: Photo[] = []
+  if (row.data.receipt_image_url) photos.push({ label: 'Receipt', url: row.data.receipt_image_url })
+  if (row.data.odometer_image_url) photos.push({ label: 'Odometer', url: row.data.odometer_image_url })
+  return photos
+}
+
 type Row =
   | { type: 'fuel'; date: string; id: string; data: FuelEntryRow }
   | { type: 'cost'; date: string; id: string; data: OtherCostRow }
@@ -39,6 +50,7 @@ export default function History() {
   const { historyFilters, setHistoryFilters } = useAppStore()
   const addToast = useAppStore((s) => s.addToast)
   const [pendingDelete, setPendingDelete] = useState<{ type: 'fuel' | 'cost'; id: string } | null>(null)
+  const [viewing, setViewing] = useState<Photo[] | null>(null)
 
   const showFuel = historyFilters.fuelType !== 'other' && historyFilters.fuelType !== 'service'
   const showOther = historyFilters.fuelType === 'all' || historyFilters.fuelType === 'other' || historyFilters.fuelType === 'service'
@@ -141,7 +153,7 @@ export default function History() {
                   <th>Details</th>
                   <th className="num hidden lg:table-cell">Odometer</th>
                   <th className="num">Amount</th>
-                  <th className="w-8" />
+                  <th className="w-14" />
                 </tr>
               </thead>
               <tbody>
@@ -175,7 +187,17 @@ export default function History() {
                     <td className="num">
                       {formatCurrency(Number(row.type === 'fuel' ? row.data.total_cost : row.data.cost))}
                     </td>
-                    <td className="!px-1">
+                    <td className="!px-1 whitespace-nowrap">
+                      {rowPhotos(row).length > 0 && (
+                        <button
+                          onClick={() => setViewing(rowPhotos(row))}
+                          className="p-1 rounded text-ink-faint hover:text-ink hover:bg-surface-hover transition-colors"
+                          aria-label="View photo"
+                          title="View photo"
+                        >
+                          <ImageIcon size={14} />
+                        </button>
+                      )}
                       <button
                         onClick={() => setPendingDelete({ type: row.type, id: row.id })}
                         className="p-1 rounded text-ink-faint hover:text-[#d44c47] hover:bg-surface-hover transition-colors sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
@@ -200,6 +222,8 @@ export default function History() {
           </div>
         )}
       </div>
+
+      <PhotoViewer photos={viewing} onClose={() => setViewing(null)} />
 
       <Modal open={!!pendingDelete} onClose={() => setPendingDelete(null)} title="Delete entry?">
         <p className="text-sm text-ink-muted mb-4">This action cannot be undone.</p>

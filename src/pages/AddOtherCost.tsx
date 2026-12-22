@@ -24,8 +24,8 @@ export default function AddOtherCost() {
       })
       addToast('Cost saved!', 'success')
       navigate('/')
-    } catch {
-      addToast('Failed to save cost.', 'error')
+    } catch (err) {
+      addToast(err instanceof Error ? `Could not save: ${err.message}` : 'Failed to save cost.', 'error')
     }
   }
 

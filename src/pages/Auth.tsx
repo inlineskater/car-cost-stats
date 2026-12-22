@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Car } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { isAllowedAuthEmail } from '@/lib/authAllowlist'
+import Input from '@/components/ui/Input'
+import Button from '@/components/ui/Button'
 
 export default function Auth() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
@@ -35,64 +36,51 @@ export default function Auth() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-sidebar flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8">
-          <div className="bg-accent rounded-lg p-3 mb-3">
-            <Car size={32} className="text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-ink">Car Cost Tracker</h1>
-          <p className="text-ink-faint text-sm mt-1">Track every kilometre and every cent</p>
+    <div className="min-h-screen bg-surface-sidebar flex items-center justify-center p-4 safe-top safe-bottom">
+      <div className="w-full max-w-sm bg-white rounded-lg shadow-pop p-6 sm:p-8">
+        <div className="mb-6">
+          <div className="text-5xl leading-none mb-3 select-none">🚗</div>
+          <h1 className="text-2xl font-bold text-ink tracking-tight">Car Cost Tracker</h1>
+          <p className="text-ink-muted text-sm mt-1">Track every kilometre and every złoty.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs text-ink-muted mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white border border-line rounded-md px-3 py-2 text-ink placeholder-ink-faint focus:outline-none focus:ring-2 focus:ring-accent/30"
-              placeholder="you@example.com"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-ink-muted mb-1">Password</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white border border-line rounded-md px-3 py-2 text-ink placeholder-ink-faint focus:outline-none focus:ring-2 focus:ring-accent/30"
-              placeholder="••••••••"
-            />
-          </div>
+          <Input
+            label="Email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+          <Input
+            label="Password"
+            type="password"
+            required
+            minLength={mode === 'signup' ? 8 : undefined}
+            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
 
           {error && (
-            <p className="text-red-500 text-sm bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              {error}
-            </p>
+            <p role="alert" className="text-sm rounded-md px-3 py-2 bg-[#ffe2dd] text-[#5d1715]">{error}</p>
           )}
           {message && (
-            <p className="text-green-600 text-sm bg-green-50 border border-green-200 rounded-lg px-3 py-2">
-              {message}
-            </p>
+            <p role="status" className="text-sm rounded-md px-3 py-2 bg-[#dbeddb] text-[#1c3829]">{message}</p>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-accent hover:bg-accent-hover disabled:opacity-40 text-white font-semibold rounded-md py-3 transition-colors"
-          >
+          <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
-          </button>
+          </Button>
         </form>
 
-        <p className="text-center text-ink-faint text-sm mt-6">
+        <p className="text-center text-ink-muted text-sm mt-6">
           {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
           <button
+            type="button"
             onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(null); setMessage(null) }}
             className="text-accent hover:text-accent-hover font-medium"
           >

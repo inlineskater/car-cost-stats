@@ -2,6 +2,7 @@ import { Camera, ImageIcon, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { compressImage } from '@/lib/utils'
 import Spinner from './Spinner'
+import { useAppStore } from '@/stores/appStore'
 
 interface ImageCaptureProps {
   label: string
@@ -14,6 +15,7 @@ export default function ImageCapture({ label, onImageSelected, preview, onClear 
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
   const [processing, setProcessing] = useState(false)
+  const addToast = useAppStore((s) => s.addToast)
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -22,6 +24,8 @@ export default function ImageCapture({ label, onImageSelected, preview, onClear 
     try {
       const { file: compressed, base64, mimeType } = await compressImage(file)
       onImageSelected(compressed, base64, mimeType)
+    } catch {
+      addToast('Could not read that photo. Try a JPEG or PNG.', 'error')
     } finally {
       setProcessing(false)
       e.target.value = ''

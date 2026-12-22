@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { uploadPhoto, removePhotos } from '@/lib/storage'
 import type { OtherCostRow, OtherCostInsert } from '@/types'
 
 const KEY = 'other_costs'
@@ -55,15 +56,7 @@ export function useAddOtherCost() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('Not authenticated')
 
-      let attachment_url: string | null = null
-      if (attachmentFile) {
-        const path = `${user.id}/${crypto.randomUUID()}.jpg`
-        const { error } = await supabase.storage.from('attachments').upload(path, attachmentFile)
-        if (!error) {
-          const { data } = supabase.storage.from('attachments').getPublicUrl(path)
-          attachment_url = data.publicUrl
-        }
-      }
+      const attachment_url = attachmentFile ? await uploadPhoto('attachments', user.id, attachmentFile) : null
 
       const { data, error } = await supabase
         .from('other_costs')
@@ -82,8 +75,9 @@ export function useDeleteOtherCost() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('other_costs').delete().eq('id', id)
+      const { data, error } = await supabase.from('other_costs').delete().eq('id', id).select('attachment_url')
       if (error) throw error
+      await removePhotos((data ?? []).map((r) => r.attachment_url))
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
   })

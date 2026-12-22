@@ -71,6 +71,8 @@ export default function AddFuel() {
         preview: URL.createObjectURL(file),
       }))
       setImages((prev) => [...prev, ...newImages].slice(0, MAX_IMPORT_IMAGES))
+    } catch {
+      addToast('Could not read that photo. Try a JPEG or PNG.', 'error')
     } finally {
       setProcessing(false)
       e.target.value = ''
@@ -156,8 +158,8 @@ export default function AddFuel() {
         addToast('Entry saved — confirm the next fuel type.', 'success')
         setEntryIndex((i) => i + 1)
       }
-    } catch {
-      addToast('Failed to save entry.', 'error')
+    } catch (err) {
+      addToast(err instanceof Error ? `Could not save: ${err.message}` : 'Failed to save entry.', 'error')
     }
   }
 
@@ -245,7 +247,7 @@ export default function AddFuel() {
 
             <button
               onClick={() => setPhase('confirm')}
-              className="w-full flex items-center justify-center gap-2 bg-line hover:bg-line text-ink font-medium py-2.5 rounded-md transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-white border border-line hover:bg-surface-hover text-ink font-medium py-2.5 rounded-md transition-colors"
             >
               <PenLine size={18} />
               Enter manually

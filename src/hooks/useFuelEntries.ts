@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { uploadPhoto, removePhotos } from '@/lib/storage'
 import type { FuelEntryRow, FuelEntryInsert, FuelType } from '@/types'
 
 const KEY = 'fuel_entries'
@@ -69,22 +70,8 @@ export function useAddFuelEntry() {
       let receipt_image_url: string | null = entry.receipt_image_url ?? null
       let odometer_image_url: string | null = entry.odometer_image_url ?? null
 
-      if (receiptFile) {
-        const path = `${user.id}/${crypto.randomUUID()}.jpg`
-        const { error } = await supabase.storage.from('receipts').upload(path, receiptFile)
-        if (!error) {
-          const { data } = supabase.storage.from('receipts').getPublicUrl(path)
-          receipt_image_url = data.publicUrl
-        }
-      }
-      if (odometerFile) {
-        const path = `${user.id}/${crypto.randomUUID()}.jpg`
-        const { error } = await supabase.storage.from('odometers').upload(path, odometerFile)
-        if (!error) {
-          const { data } = supabase.storage.from('odometers').getPublicUrl(path)
-          odometer_image_url = data.publicUrl
-        }
-      }
+      if (receiptFile) receipt_image_url = await uploadPhoto('receipts', user.id, receiptFile)
+      if (odometerFile) odometer_image_url = await uploadPhoto('odometers', user.id, odometerFile)
 
       const { data, error } = await supabase
         .from('fuel_entries')
@@ -105,8 +92,25 @@ export function useDeleteFuelEntry() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('fuel_entries').delete().eq('id', id)
+      const { data, error } = await supabase
+        .from('fuel_entries')
+        .delete()
+        .eq('id', id)
+        .select('receipt_image_url, odometer_image_url')
       if (error) throw error
+
+      // One receipt photo can belong to two entries (LPG + petrol on the same
+      // receipt), so only remove photos nothing else points to any more.
+      const urls = (data ?? []).flatMap((r) => [r.receipt_image_url, r.odometer_image_url]).filter(Boolean) as string[]
+      const unused: string[] = []
+      for (const url of new Set(urls)) {
+        const { count } = await supabase
+          .from('fuel_entries')
+          .select('id', { count: 'exact', head: true })
+          .or(`receipt_image_url.eq."${url}",odometer_image_url.eq."${url}"`)
+        if (count === 0) unused.push(url)
+      }
+      await removePhotos(unused)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [KEY] }),
   })

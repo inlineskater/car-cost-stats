@@ -12,7 +12,11 @@ const schema = z.object({
   preset: z.string().min(1, 'Required'),
   custom_category: z.string().optional(),
   valid_until: z.string().min(1, 'Required'),
-  cost: z.union([z.coerce.number().nonnegative(), z.nan()]).optional(),
+  // an empty field must stay empty: z.coerce would turn '' into 0
+  cost: z.preprocess(
+    (v) => (v === '' || v == null || (typeof v === 'number' && Number.isNaN(v)) ? undefined : v),
+    z.coerce.number().nonnegative('Must be 0 or more').optional(),
+  ),
   notes: z.string().optional(),
 }).refine((d) => d.preset !== OTHER || (d.custom_category && d.custom_category.trim().length > 0), {
   message: 'Enter a name',

@@ -2,7 +2,9 @@ import type { FuelEntryRow, OtherCostRow } from '@/types'
 
 function escape(v: string | number | null | undefined): string {
   if (v == null) return ''
-  const s = String(v)
+  let s = String(v)
+  // stop spreadsheet apps from running text that starts like a formula
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`
   return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s
 }
 
@@ -48,5 +50,6 @@ export function exportCsv(fuelEntries: FuelEntryRow[], otherCosts: OtherCostRow[
   a.href = url
   a.download = `car-costs-${new Date().toISOString().slice(0, 10)}.csv`
   a.click()
-  URL.revokeObjectURL(url)
+  // revoking straight away can cancel the download in Safari and Firefox
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

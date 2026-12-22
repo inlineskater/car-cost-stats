@@ -16,7 +16,11 @@ const schema = z.object({
   date: z.string().min(1, 'Required'),
   odometer_km: z.coerce.number().int().positive('Must be > 0'),
   interval_km: z.coerce.number().int().positive('Must be > 0'),
-  cost: z.union([z.coerce.number().nonnegative(), z.nan()]).optional(),
+  // an empty field must stay empty: z.coerce would turn '' into 0
+  cost: z.preprocess(
+    (v) => (v === '' || v == null || (typeof v === 'number' && Number.isNaN(v)) ? undefined : v),
+    z.coerce.number().nonnegative('Must be 0 or more').optional(),
+  ),
   notes: z.string().optional(),
 }).refine((d) => d.preset !== OTHER || (d.custom_type && d.custom_type.trim().length > 0), {
   message: 'Enter a name',
